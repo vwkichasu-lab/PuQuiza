@@ -5,10 +5,12 @@ import { QuizSettingsPanel, ThemePanel } from "@/components/lecturer/QuizSetting
 import { defaultSettings, defaultTheme, type Workspace } from "@/data/demo-workspace";
 import { isAssessmentType } from "@/lib/assessment";
 import { AuthorPreview } from "@/components/AuthorPreview";
+import { cProgrammingQuestions } from "@/data/c-programming";
 
 const storageKey = "puquiza-author-draft-v1";
 const fresh = (): Workspace => ({
-  groups:[], roster:[], questionBank:[], settings:{...defaultSettings}, theme:{...defaultTheme},
+  groups:[], roster:[], questionBank:cProgrammingQuestions.map(question => structuredClone(question)),
+  settings:{...defaultSettings}, theme:{...defaultTheme},
   exam:{title:"Untitled quiz",courseCode:"",assessmentType:"Quiz",questions:[]}
 });
 function readDraft(value: unknown): Workspace {
