@@ -83,7 +83,11 @@ export function HostedWorkspace() {
   }
   return <main className="content hostedworkspace">
     <header className="pqheader">
-      <div className="pqheaderrow"><PuQuizaLogo/>
+      <div className="pqheaderrow"><div className="pqidentities">
+        <img className="pqschoolmark" src="/brand/pentecost-university-logo.jpg" alt="Pentecost University"/>
+        <span className="pqidentitydivider" aria-hidden="true"/>
+        <PuQuizaLogo compact/>
+      </div>
         <nav className="pqnav" aria-label="Quiz workspace sections">
           {(["Questions","Settings","Theme","Preview"] as const).map(t =>
             <button key={t} className={tab === t ? "pqnavitem active" : "pqnavitem"}
@@ -91,7 +95,7 @@ export function HostedWorkspace() {
         </nav>
         <span className="badge pqdraftbadge">Draft on this device</span>
       </div>
-      {data.theme?.banner && <div className="pqschoolbanner"><img src={data.theme.banner} alt="School banner"/></div>}
+      <div className="pqschoolbanner"><img src="/brand/pentecost-university-banner.png" alt="Pentecost University banner"/></div>
       <div className="pqactionbar"><div><h1>Quiz workspace</h1>
         <p className="muted">Create, customize and preview your assessment.</p></div>
         <div className="actions">
