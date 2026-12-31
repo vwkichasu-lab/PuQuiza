@@ -6,6 +6,7 @@ import { defaultSettings, defaultTheme, type Workspace } from "@/data/demo-works
 import { isAssessmentType } from "@/lib/assessment";
 import { AuthorPreview } from "@/components/AuthorPreview";
 import { cProgrammingQuestions } from "@/data/c-programming";
+import { PuQuizaLogo } from "@/components/PuQuizaLogo";
 
 const storageKey = "puquiza-author-draft-v1";
 const fresh = (): Workspace => ({
@@ -81,23 +82,26 @@ export function HostedWorkspace() {
     finally {if (input.current) input.current.value="";}
   }
   return <main className="content hostedworkspace">
-    <div className="topline"><span>PuQuiza</span><span className="badge">Browser authoring</span></div>
-    <div className="pageheading"><div><h1>Quiz workspace</h1>
-      <p className="muted">Build and export assessments. Drafts are saved on this browser.</p></div></div>
-    <section className="panel">
-      <div className="actions">
+    <header className="pqheader">
+      <div className="pqheaderrow"><PuQuizaLogo/>
+        <nav className="pqnav" aria-label="Quiz workspace sections">
+          {(["Questions","Settings","Theme","Preview"] as const).map(t =>
+            <button key={t} className={tab === t ? "pqnavitem active" : "pqnavitem"}
+              aria-current={tab === t ? "page" : undefined} onClick={() => setTab(t)}>{t}</button>)}
+        </nav>
+        <span className="badge pqdraftbadge">Draft on this device</span>
+      </div>
+      {data.theme?.banner && <div className="pqschoolbanner"><img src={data.theme.banner} alt="School banner"/></div>}
+      <div className="pqactionbar"><div><h1>Quiz workspace</h1>
+        <p className="muted">Create, customize and preview your assessment.</p></div>
+        <div className="actions">
         <button className="primary" onClick={exportDraft}>Export draft</button>
         <button onClick={() => input.current?.click()}>Import draft</button>
         <input ref={input} type="file" accept=".json,application/json" hidden onChange={e => void importDraft(e.target.files?.[0])}/>
       </div>
-      <p className="muted">Draft exports include answer keys. Live student sittings and shared publishing are not available here.</p>
-      {notice && <p className="notice" role="status">{notice}</p>}
-      <nav className="actions" aria-label="Quiz workspace sections">
-        {(["Questions","Settings","Theme","Preview"] as const).map(t =>
-          <button key={t} className={tab === t ? "primary" : ""} aria-current={tab === t ? "page" : undefined}
-            onClick={() => setTab(t)}>{t}</button>)}
-      </nav>
-    </section>
+      </div>
+    </header>
+    {notice && <p className="notice" role="status">{notice}</p>}
     {tab === "Questions" && data.exam && <ExamBuilder exam={data.exam} bank={data.questionBank ?? []}
       onChange={(exam,bank) => setData(prev => ({...prev,exam,questionBank:bank ?? prev.questionBank}))}/>}
     {tab === "Settings" && <QuizSettingsPanel data={data} onChange={setData}/>}
