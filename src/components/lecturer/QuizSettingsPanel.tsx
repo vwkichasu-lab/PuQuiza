@@ -5,7 +5,7 @@ import { QuizHeader } from "@/components/QuizHeader";
 
 export function QuizSettingsPanel({data,onChange}: {data:Workspace; onChange:(data:Workspace)=>void}) {
   const settings = {...defaultSettings,...data.settings};
-  return <section className="panel"><h2>Quiz settings</h2><p className="muted">Changes take effect when you publish or republish.</p>
+  return <section className="panel"><h2>Quiz settings</h2><p className="muted">These settings are saved with the quiz draft.</p>
     {([
       ["shuffleQuestions","Shuffle question order","Give each student a different question order."],
       ["shuffleOptions","Shuffle answer options","Reorder choices for each sitting."],

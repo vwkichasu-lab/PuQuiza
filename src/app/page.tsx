@@ -1,5 +1,5 @@
 import { LecturerWorkspace } from "@/components/lecturer/LecturerWorkspace";
-import { HostedPreviewNotice } from "@/components/HostedPreviewNotice";
+import { HostedWorkspace } from "@/components/HostedWorkspace";
 export default function Home() {
-  return process.env.VERCEL ? <HostedPreviewNotice/> : <LecturerWorkspace/>;
+  return process.env.VERCEL ? <HostedWorkspace/> : <LecturerWorkspace/>;
 }

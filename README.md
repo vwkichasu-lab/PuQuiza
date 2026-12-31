@@ -54,9 +54,6 @@ students, each saving 40 answers.
 
 ## Deployment status
 
-The demo endpoints are disabled on Vercel. This project is not a production
-exam service. A production identity integration, lecturer and student access
-handling, full-screen policy enforcement, reliable background finalization,
-operational monitoring and production capacity validation remain outstanding.
-No Vercel deployment has been made. Browser full-screen mode cannot guarantee
-device lockdown.
+The Vercel homepage provides a browser-local quiz authoring workspace with draft import, export, themes, question editing and an interactive author preview. Drafts are stored on the device and exported files contain answer keys.
+
+A Neon PostgreSQL resource named puquiza-db has been provisioned and connected to the Vercel project. The hosted workspace does not yet use it for shared quiz data. Live student sittings, lecturer and student identity and access handling, shared publishing, and production capacity validation remain incomplete. Do not use the hosted workspace for real examinations or student records.

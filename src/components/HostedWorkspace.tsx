@@ -1,0 +1,105 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { ExamBuilder } from "@/components/lecturer/ExamBuilder";
+import { QuizSettingsPanel, ThemePanel } from "@/components/lecturer/QuizSettingsPanel";
+import { defaultSettings, defaultTheme, type Workspace } from "@/data/demo-workspace";
+import { isAssessmentType } from "@/lib/assessment";
+import { AuthorPreview } from "@/components/AuthorPreview";
+
+const storageKey = "puquiza-author-draft-v1";
+const fresh = (): Workspace => ({
+  groups:[], roster:[], questionBank:[], settings:{...defaultSettings}, theme:{...defaultTheme},
+  exam:{title:"Untitled quiz",courseCode:"",assessmentType:"Quiz",questions:[]}
+});
+function readDraft(value: unknown): Workspace {
+  if (!value || typeof value !== "object") throw new Error("Choose a PuQuiza draft file.");
+  const d = value as Partial<Workspace>;
+  if (!d.exam || typeof d.exam.title !== "string" || typeof d.exam.courseCode !== "string" ||
+      !Array.isArray(d.exam.questions) || !Array.isArray(d.questionBank))
+    throw new Error("This file does not contain a valid quiz draft.");
+  const validQuestion = (q: unknown) => {
+    if (!q || typeof q !== "object") return false;
+    const item = q as Record<string,unknown>;
+    return typeof item.id === "string" && typeof item.text === "string" &&
+      typeof item.type === "string" && ["multiple-choice","multiple-select","true-false","fill-blank",
+        "short-answer","essay","numeric","ordering"].includes(item.type) &&
+      typeof item.marks === "number" && Number.isFinite(item.marks) && item.marks > 0 &&
+      Array.isArray(item.correctAnswers) && item.correctAnswers.every(a => typeof a === "string") &&
+      (item.options === undefined || Array.isArray(item.options) && item.options.every(o =>
+        o && typeof o.id === "string" && typeof o.text === "string"));
+  };
+  if (![...d.exam.questions,...d.questionBank].every(validQuestion) ||
+      new Set(d.exam.questions.map(q => q.id)).size !== d.exam.questions.length)
+    throw new Error("The draft contains invalid or duplicate questions.");
+  const settings = d.settings;
+  const theme = d.theme;
+  return {...fresh(),exam:{title:d.exam.title,courseCode:d.exam.courseCode,
+    assessmentType:isAssessmentType(d.exam.assessmentType) ? d.exam.assessmentType : "Quiz",
+    questions:d.exam.questions},questionBank:d.questionBank,
+    settings:{shuffleQuestions:settings?.shuffleQuestions === true,shuffleOptions:settings?.shuffleOptions === true,
+      showImmediateResults:settings?.showImmediateResults !== false},
+    theme:{accent:typeof theme?.accent === "string" && /^#[0-9a-f]{6}$/i.test(theme.accent) ? theme.accent : defaultTheme.accent,
+      font:theme?.font === "serif" || theme?.font === "mono" ? theme.font : "system",
+      logo:typeof theme?.logo === "string" && theme.logo.startsWith("data:image/") ? theme.logo : undefined,
+      banner:typeof theme?.banner === "string" && theme.banner.startsWith("data:image/") ? theme.banner : undefined}};
+}
+function draftContent(data: Workspace) {
+  return {exam:data.exam,questionBank:data.questionBank ?? [],settings:data.settings,theme:data.theme};
+}
+export function HostedWorkspace() {
+  const [data,setData] = useState<Workspace>(fresh);
+  const [ready,setReady] = useState(false);
+  const [tab,setTab] = useState<"Questions"|"Settings"|"Theme"|"Preview">("Questions");
+  const [notice,setNotice] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) setData(readDraft(JSON.parse(saved)));
+    } catch {setNotice("The saved draft could not be opened. You can import an exported draft.");}
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    try {localStorage.setItem(storageKey,JSON.stringify(draftContent(data)));}
+    catch {setNotice("Browser storage is full or unavailable. Export your draft to keep a copy.");}
+  }, [data,ready]);
+  function exportDraft() {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(draftContent(data),null,2)],{type:"application/json"}));
+    const a = document.createElement("a");
+    a.href=url; a.download="puquiza-draft.json"; a.click(); URL.revokeObjectURL(url);
+  }
+  async function importDraft(file?: File) {
+    if (!file) return;
+    try {
+      const imported = readDraft(JSON.parse(await file.text()));
+      if (!window.confirm("Replace the current browser draft with this file?")) return;
+      setData(imported);setNotice("Draft imported.");setTab("Questions");
+    } catch (e) {setNotice(e instanceof Error ? e.message : "Could not open the draft.");}
+    finally {if (input.current) input.current.value="";}
+  }
+  return <main className="content hostedworkspace">
+    <div className="topline"><span>PuQuiza</span><span className="badge">Browser authoring</span></div>
+    <div className="pageheading"><div><h1>Quiz workspace</h1>
+      <p className="muted">Build and export assessments. Drafts are saved on this browser.</p></div></div>
+    <section className="panel">
+      <div className="actions">
+        <button className="primary" onClick={exportDraft}>Export draft</button>
+        <button onClick={() => input.current?.click()}>Import draft</button>
+        <input ref={input} type="file" accept=".json,application/json" hidden onChange={e => void importDraft(e.target.files?.[0])}/>
+      </div>
+      <p className="muted">Draft exports include answer keys. Live student sittings and shared publishing are not available here.</p>
+      {notice && <p className="notice" role="status">{notice}</p>}
+      <nav className="actions" aria-label="Quiz workspace sections">
+        {(["Questions","Settings","Theme","Preview"] as const).map(t =>
+          <button key={t} className={tab === t ? "primary" : ""} aria-current={tab === t ? "page" : undefined}
+            onClick={() => setTab(t)}>{t}</button>)}
+      </nav>
+    </section>
+    {tab === "Questions" && data.exam && <ExamBuilder exam={data.exam} bank={data.questionBank ?? []}
+      onChange={(exam,bank) => setData(prev => ({...prev,exam,questionBank:bank ?? prev.questionBank}))}/>}
+    {tab === "Settings" && <QuizSettingsPanel data={data} onChange={setData}/>}
+    {tab === "Theme" && <ThemePanel data={data} onChange={setData}/>}
+    {tab === "Preview" && data.exam && <AuthorPreview exam={data.exam} theme={data.theme}/>}
+  </main>;
+}
