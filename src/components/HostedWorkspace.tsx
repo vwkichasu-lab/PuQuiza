@@ -53,6 +53,7 @@ export function HostedWorkspace() {
   const [data,setData] = useState<Workspace>(fresh);
   const [ready,setReady] = useState(false);
   const [tab,setTab] = useState<"Questions"|"Settings"|"Theme"|"Preview">("Questions");
+  const [menuOpen,setMenuOpen] = useState(false);
   const [notice,setNotice] = useState("");
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -81,35 +82,60 @@ export function HostedWorkspace() {
     } catch (e) {setNotice(e instanceof Error ? e.message : "Could not open the draft.");}
     finally {if (input.current) input.current.value="";}
   }
-  return <main className="content hostedworkspace">
-    <header className="pqheader">
-      <div className="pqheaderrow"><div className="pqidentities">
+  const sections = [
+    {name:"Questions" as const, icon:"M7 5h13M7 10h13M7 15h8M4 5h.01M4 10h.01M4 15h.01"},
+    {name:"Settings" as const, icon:"M4 6h16M4 12h16M4 18h16M8 4v4M15 10v4M10 16v4"},
+    {name:"Theme" as const, icon:"M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 1-4 2 2 0 0 1 2-3h2a2 2 0 0 0 2-2 9 9 0 0 0-9-9zM8 9h.01M12 7h.01M16 9h.01"},
+    {name:"Preview" as const, icon:"M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6zM9 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0z"}
+  ];
+  return <main className="hostedworkspace" onKeyDown={e => {if (e.key === "Escape") setMenuOpen(false);}}>
+    <header className="pqtopbar">
+      <div className="pqidentities">
         <img className="pqschoolmark" src="/brand/pentecost-university-logo.jpg" alt="Pentecost University"/>
         <span className="pqidentitydivider" aria-hidden="true"/>
         <PuQuizaLogo compact/>
       </div>
-        <nav className="pqnav" aria-label="Quiz workspace sections">
-          {(["Questions","Settings","Theme","Preview"] as const).map(t =>
-            <button key={t} className={tab === t ? "pqnavitem active" : "pqnavitem"}
-              aria-current={tab === t ? "page" : undefined} onClick={() => setTab(t)}>{t}</button>)}
-        </nav>
-        <span className="badge pqdraftbadge">Draft on this device</span>
-      </div>
-      <div className="pqschoolbanner"><img src="/brand/pentecost-university-banner.png" alt="Pentecost University banner"/></div>
-      <div className="pqactionbar"><div><h1>Quiz workspace</h1>
-        <p className="muted">Create, customize and preview your assessment.</p></div>
-        <div className="actions">
-        <button className="primary" onClick={exportDraft}>Export draft</button>
-        <button onClick={() => input.current?.click()}>Import draft</button>
-        <input ref={input} type="file" accept=".json,application/json" hidden onChange={e => void importDraft(e.target.files?.[0])}/>
-      </div>
-      </div>
+      <span className="badge pqdraftbadge">Draft on this device</span>
+      <button className="pqhamburger" aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+        aria-expanded={menuOpen} aria-controls="pq-workspace-nav" onClick={() => setMenuOpen(open => !open)}>
+        <span/><span/><span/>
+      </button>
     </header>
-    {notice && <p className="notice" role="status">{notice}</p>}
-    {tab === "Questions" && data.exam && <ExamBuilder exam={data.exam} bank={data.questionBank ?? []}
-      onChange={(exam,bank) => setData(prev => ({...prev,exam,questionBank:bank ?? prev.questionBank}))}/>}
-    {tab === "Settings" && <QuizSettingsPanel data={data} onChange={setData}/>}
-    {tab === "Theme" && <ThemePanel data={data} onChange={setData}/>}
-    {tab === "Preview" && data.exam && <AuthorPreview exam={data.exam} theme={data.theme}/>}
+    {menuOpen && <button className="pqmenu-scrim" aria-label="Close navigation menu" onClick={() => setMenuOpen(false)}/>}
+    <div className="pqworkspace-layout">
+      <aside id="pq-workspace-nav" className={menuOpen ? "pqsidebar open" : "pqsidebar"}>
+        <p className="pqsidebar-label">Workspace</p>
+        <nav aria-label="Quiz workspace sections">
+          {sections.map(section => <button key={section.name}
+            className={tab === section.name ? "pqsideitem active" : "pqsideitem"}
+            aria-current={tab === section.name ? "page" : undefined}
+            onClick={() => {setTab(section.name);setMenuOpen(false);}}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={section.icon}/></svg>
+            <span>{section.name}</span>
+          </button>)}
+        </nav>
+        <div className="pqsidebar-foot"><span className="pqsavedot" aria-hidden="true"/>
+          <span><strong>Draft saved locally</strong><small>Only in this browser</small></span>
+        </div>
+      </aside>
+      <section className="pqmain">
+        <div className="pqactionbar"><div><h1>{tab === "Questions" ? "Quiz workspace" : tab}</h1>
+          <p className="muted">Create, customize and preview your assessment.</p></div>
+          <div className="actions">
+            <button className="primary" onClick={exportDraft}>Export draft</button>
+            <button onClick={() => input.current?.click()}>Import draft</button>
+            <input ref={input} type="file" accept=".json,application/json" hidden
+              onChange={e => void importDraft(e.target.files?.[0])}/>
+          </div>
+        </div>
+        {notice && <p className="notice" role="status">{notice}</p>}
+        {tab === "Questions" && data.exam && <ExamBuilder exam={data.exam} bank={data.questionBank ?? []}
+          onChange={(exam,bank) => setData(prev => ({...prev,exam,questionBank:bank ?? prev.questionBank}))}/>}
+        {tab === "Settings" && <QuizSettingsPanel data={data} onChange={setData}/>}
+        {tab === "Theme" && <ThemePanel data={data} onChange={setData}/>}
+        {tab === "Preview" && data.exam && <AuthorPreview exam={data.exam} theme={data.theme}/>}
+      </section>
+    </div>
   </main>;
 }
